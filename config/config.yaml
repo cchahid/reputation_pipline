@@ -1,0 +1,200 @@
+# Real-Time Brand Reputation Monitoring Pipeline Configuration
+# This file contains all configuration parameters for the ETL pipeline
+# Sensitive values should be loaded from environment variables (see .env.example)
+
+# ============================================================================
+# TWITTER API v2 Configuration
+# ============================================================================
+twitter:
+  # Bearer token for Twitter API v2 - Load from environment variable
+  bearer_token: ${TWITTER_BEARER_TOKEN}
+  # API version
+  api_version: "2"
+  # Tweet fields to retrieve
+  tweet_fields:
+    - "id"
+    - "text"
+    - "author_id"
+    - "created_at"
+    - "public_metrics"
+    - "lang"
+  # User fields to retrieve
+  user_fields:
+    - "id"
+    - "name"
+    - "username"
+    - "verified"
+    - "public_metrics"
+  # Search queries or track keywords for streaming
+  # Can be overridden at runtime via CLI arguments
+  track_keywords:
+    - "brand_reputation"
+    - "customer_feedback"
+  # Filter by language (optional)
+  filter_lang: "en"
+  # Stream backoff settings
+  backoff_max_retries: 5
+  backoff_base_seconds: 2
+
+# ============================================================================
+# APACHE KAFKA Configuration
+# ============================================================================
+kafka:
+  # Kafka broker address (localhost:9092 for Docker, production endpoint otherwise)
+  brokers: ${KAFKA_BROKERS:-localhost:9092}
+  # Topics configuration
+  topics:
+    raw_tweets:
+      name: "raw_tweets"
+      partitions: 3
+      replication_factor: 1
+      retention_ms: 604800000  # 7 days in milliseconds
+    processed_tweets:
+      name: "processed_tweets"
+      partitions: 3
+      replication_factor: 1
+      retention_ms: 2592000000  # 30 days in milliseconds
+    dead_letter_queue:
+      name: "sentiment_analysis_dlq"
+      partitions: 1
+      replication_factor: 1
+      retention_ms: 2592000000  # 30 days
+  # Producer configuration
+  producer:
+    acks: "all"
+    retries: 3
+    batch_size: 16384
+    linger_ms: 10
+    compression_type: "snappy"
+  # Consumer configuration
+  consumer:
+    group_id: "reputation_pipeline_group"
+    auto_offset_reset: "earliest"
+    enable_auto_commit: true
+    auto_commit_interval_ms: 5000
+    session_timeout_ms: 30000
+
+# ============================================================================
+# APACHE FLINK Configuration (PyFlink)
+# ============================================================================
+flink:
+  # Flink JobManager host
+  jobmanager_host: ${FLINK_HOST:-localhost}
+  jobmanager_port: 8081
+  # TaskManager configuration
+  taskmanager_slots: 4
+  # Parallelism settings
+  parallelism: 4
+  # State backend configuration
+  state_backend: "rocksdb"  # rocksdb or memory
+  checkpointing:
+    interval_ms: 60000
+    mode: "EXACTLY_ONCE"
+    timeout_ms: 600000
+  # Kafka source configuration (within Flink job)
+  kafka_source:
+    bootstrap_servers: ${KAFKA_BROKERS:-localhost:9092}
+    group_id: "flink_sentiment_job"
+    auto_offset_reset: "earliest"
+    max_parallelism: 8
+
+# ============================================================================
+# ELASTICSEARCH Configuration
+# ============================================================================
+elasticsearch:
+  # Elasticsearch cluster host and port
+  hosts:
+    - ${ELASTICSEARCH_HOST:-localhost:9200}
+  # Index configuration
+  indices:
+    tweets:
+      name: "tweets-reputation-monitoring"
+      number_of_shards: 3
+      number_of_replicas: 1
+      # Index template for automatic field mapping
+      mappings:
+        properties:
+          tweet_id:
+            type: "keyword"
+          text:
+            type: "text"
+            analyzer: "standard"
+          author_id:
+            type: "keyword"
+          author_name:
+            type: "text"
+          sentiment_score:
+            type: "float"
+          sentiment_label:
+            type: "keyword"
+          processed_timestamp:
+            type: "date"
+          language:
+            type: "keyword"
+  # Connection settings
+  connection:
+    timeout: 30
+    max_retries: 3
+    retry_on_timeout: true
+    sniff_on_start: false
+    verify_certs: false  # Set to true in production with proper certificates
+
+# ============================================================================
+# KIBANA Configuration
+# ============================================================================
+kibana:
+  # Kibana host and port
+  host: ${KIBANA_HOST:-localhost:5601}
+  # Default index pattern for dashboards
+  default_index: "tweets-reputation-monitoring"
+
+# ============================================================================
+# Application-Level Configuration
+# ============================================================================
+app:
+  # Environment: development, staging, production
+  environment: ${APP_ENV:-development}
+  # Logging configuration
+  logging:
+    level: ${LOG_LEVEL:-INFO}
+    format: "json"  # json for structured logging, plain for development
+    output:
+      - "console"
+      - "file"
+    file_path: "./logs/reputation_pipeline.log"
+    max_bytes: 10485760  # 10MB
+    backup_count: 5
+  # Sentiment analysis configuration
+  sentiment_analysis:
+    # Model: "textblob", "vader", or "huggingface"
+    model: "vader"
+    # Confidence threshold for sentiment classification
+    confidence_threshold: 0.5
+    # VADER sentiment parameters (if using VADER)
+    vader_params:
+      positive_threshold: 0.05
+      negative_threshold: -0.05
+  # Batch processing settings (for batch jobs, if needed)
+  batch:
+    batch_size: 1000
+    batch_timeout_seconds: 60
+
+# ============================================================================
+# Data Validation Configuration
+# ============================================================================
+validation:
+  # Enable schema validation
+  enable_schema_validation: true
+  # Maximum text length
+  max_text_length: 280
+  # Minimum text length
+  min_text_length: 1
+  # Allowed languages for processing
+  allowed_languages:
+    - "en"
+    - "es"
+    - "fr"
+  # Tweet rejection patterns (regex)
+  reject_patterns:
+    - "^RT @"  # Reject retweets
+

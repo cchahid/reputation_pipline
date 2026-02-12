@@ -1,0 +1,61 @@
+# ============================================================================
+# Real-Time Brand Reputation Monitoring Pipeline - Requirements
+# ============================================================================
+
+# Core dependencies
+python-dotenv==1.0.0          # Environment variable management
+PyYAML==6.0.1                 # YAML configuration parsing
+
+# Twitter API v2
+tweepy==4.14.0                # Twitter API v2 client
+
+# Apache Kafka
+kafka-python==2.0.2           # Kafka producer/consumer
+
+# Apache Flink (Python API)
+# apache-flink==1.17.0          # PyFlink for stream processing
+# NOTE: Temporarily disabled due to apache-beam build issues on Windows
+# Will install separately after core packages are working
+# pyflink==1.17.0             # REMOVED - use apache-flink instead
+
+
+# Elasticsearch
+elasticsearch==8.9.0          # Elasticsearch Python client
+
+# Sentiment Analysis
+nltk==3.8.1                   # Natural Language Toolkit (for VADER)
+textblob==0.17.1              # Simple sentiment analysis
+
+# Logging and Monitoring
+python-json-logger==2.0.7     # Structured JSON logging
+
+# Testing
+pytest==7.4.0                 # Unit testing framework
+pytest-cov==4.1.0             # Code coverage
+
+# Code Quality
+black==23.7.0                 # Code formatter
+flake8==6.0.0                 # Linter
+pylint==2.17.4                # Static code analyzer
+mypy==1.4.1                   # Type checking
+
+# Development utilities
+ipython==8.12.0               # Interactive Python shell
+requests==2.31.0              # HTTP client
+
+# ============================================================================
+# OPTIONAL PACKAGES - Install only if needed
+# ============================================================================
+# Uncomment below if you want advanced sentiment analysis with HuggingFace
+# transformers==4.30.0          # Hugging Face transformers (advanced NLP models)
+# torch==2.10.0                 # PyTorch (required by transformers, ~2GB download)
+
+# Uncomment below if you want AWS mocking for tests
+# moto==4.1.0                   # Mocking AWS services (for testing)
+
+# Uncomment below if you want Jupyter notebooks
+# jupyter==1.0.0                # Jupyter notebooks
+
+
+
+
